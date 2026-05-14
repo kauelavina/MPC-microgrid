@@ -1,0 +1,17 @@
+# Ambientes Virtuais
+.venv/
+venv/
+env/
+
+# Python Cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Dados de simulação e logs
+*.log
+zip.zip
+.ipynb_checkpoints/
+
+# VS Code
+.vscode/

@@ -1,0 +1,11 @@
+numpy
+scipy
+matplotlib
+pandas
+requests
+casadi
+python-dotenv
+fastapi
+uvicorn
+scikit-learn
+xgboost
