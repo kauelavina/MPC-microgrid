@@ -9,9 +9,7 @@ class MPCController:
 
         self.battery_capacity_wh = (battery_capacity_kwh * 1000)
         self.hydrogen_capacity_wh = (hydrogen_capacity_kwh * 1000)
-
         self.B_bat = (dt /(self.battery_capacity_wh * 3600))
-
         self.B_h2 = (dt /(self.hydrogen_capacity_wh * 3600))
         self._build_problem()
 
@@ -19,7 +17,7 @@ class MPCController:
 
         opti = ca.Opti()
 
-        # Variáveis
+        # Variables
 
         P_bat = opti.variable(self.N)
         P_el = opti.variable(self.N)
@@ -27,13 +25,13 @@ class MPCController:
         SOC = opti.variable(self.N + 1)
         LOH = opti.variable(self.N + 1)
 
-        # Parâmetros
+        # Parameters
 
         SOC_init = opti.parameter()
         LOH_init = opti.parameter()
         P_net = opti.parameter(self.N)
 
-        # Pesos
+        # Weights
 
         W_grid = 1.0
         W_soc = 50.0
@@ -43,117 +41,68 @@ class MPCController:
         SOC_ref = 0.80
         LOH_ref = 0.50
 
-        # Condições iniciais
+        # initial conditions
 
         opti.subject_to(SOC[0] == SOC_init)
         opti.subject_to(LOH[0] == LOH_init)
 
-        # Função custo
+        # cost function
 
         cost = 0
         for k in range(self.N):
 
-            # balanço potência
-            P_grid = (
-                P_net[k]
-                - P_bat[k]
-                - P_fc[k]
-                + P_el[k]
-            )
+            # power balance
+            P_grid = (P_net[k] - P_bat[k] - P_fc[k] + P_el[k])
 
-            # dinâmica bateria
+            # battery dynamics
             soc_next = (SOC[k] + self.B_bat * P_bat[k])
 
-            # dinâmica hidrogênio
+            #  hydrogen dynamics
             loh_next = (LOH[k]+ self.B_h2 * (0.7 * P_el[k]- (P_fc[k] / 0.5)))
 
             opti.subject_to(SOC[k + 1] == soc_next)
-
             opti.subject_to(LOH[k + 1] == loh_next)
 
-            # limites SOC
+            # SOC thresholds
             opti.subject_to(SOC[k + 1] >= 0.2)
-
             opti.subject_to(SOC[k + 1] <= 0.9)
 
-            # limites LOH
+            # LOH thresholds
             opti.subject_to(LOH[k + 1] >= 0.1)
-
-            opti.subject_to(
-                LOH[k + 1] <= 0.95
-            )
+            opti.subject_to(LOH[k + 1] <= 0.95)
 
             # bateria
-            opti.subject_to(
-                P_bat[k] >= -3000
-            )
+            opti.subject_to(P_bat[k] >= -3000)
+            opti.subject_to(P_bat[k] <= 3000)
 
-            opti.subject_to(
-                P_bat[k] <= 3000
-            )
-
-            # eletrólise
-            opti.subject_to(
-                P_el[k] >= 0
-            )
-
-            opti.subject_to(
-                P_el[k] <= 2000
-            )
+            # electrolyzer
+            opti.subject_to(P_el[k] >= 0)
+            opti.subject_to(P_el[k] <= 2000)
 
             # fuel cell
-            opti.subject_to(
-                P_fc[k] >= 0
-            )
+            opti.subject_to(P_fc[k] >= 0)
+            opti.subject_to(P_fc[k] <= 2000)
 
-            opti.subject_to(
-                P_fc[k] <= 2000
-            )
+            # cost
 
-            # =========================
-            # custo
-            # =========================
+            cost += (W_grid * (P_grid / 1000) ** 2)
+            cost += (W_soc * (SOC[k + 1] - SOC_ref) ** 2)
+            cost += (W_loh * (LOH[k + 1] - LOH_ref) ** 2)
 
-            cost += (
-                W_grid *
-                (P_grid / 1000) ** 2
-            )
-
-            cost += (
-                W_soc *
-                (SOC[k + 1] - SOC_ref) ** 2
-            )
-
-            cost += (
-                W_loh *
-                (LOH[k + 1] - LOH_ref) ** 2
-            )
-
-            cost += (
-                W_control *
-                (
-                    (P_bat[k] / 1000) ** 2
-                    + (P_el[k] / 1000) ** 2
-                    + (P_fc[k] / 1000) ** 2
-                )
-            )
+            cost += (W_control * ((P_bat[k] / 1000) ** 2 + (P_el[k] / 1000) ** 2
+                    + (P_fc[k] / 1000) ** 2))
 
         opti.minimize(cost)
 
-        # =========================
         # Initial guess
-        # =========================
 
         opti.set_initial(P_bat, 0)
         opti.set_initial(P_el, 0)
         opti.set_initial(P_fc, 0)
-
         opti.set_initial(SOC, 0.5)
         opti.set_initial(LOH, 0.5)
 
-        # =========================
         # Solver
-        # =========================
 
         opts = {
             "ipopt.print_level": 0,
@@ -163,10 +112,7 @@ class MPCController:
             "ipopt.acceptable_tol": 1e-3
         }
 
-        opti.solver(
-            "ipopt",
-            opts
-        )
+        opti.solver("ipopt", opts)
 
         self.opti = opti
 
@@ -182,28 +128,12 @@ class MPCController:
 
         self.P_net = P_net
 
-    def solve(
-        self,
-        soc_init,
-        loh_init,
-        p_net_forecast
-    ):
+    def solve(self, soc_init, loh_init, p_net_forecast):
 
-        self.opti.set_value(
-            self.SOC_init,
-            soc_init
-        )
-
-        self.opti.set_value(
-            self.LOH_init,
-            loh_init
-        )
-
-        self.opti.set_value(
-            self.P_net,
-            p_net_forecast
-        )
-
+        self.opti.set_value(self.SOC_init, soc_init)
+        self.opti.set_value(self.LOH_init, loh_init)
+        self.opti.set_value(self.P_net, p_net_forecast)
+        
         sol = self.opti.solve()
 
         return {

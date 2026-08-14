@@ -1,9 +1,9 @@
-# Ambientes Virtuais
+# Venvs
 .venv/
 venv/
 env/
 
-# Python Cache
+# Python cache
 __pycache__/
 *.py[cod]
 *$py.class
@@ -13,5 +13,5 @@ __pycache__/
 zip.zip
 .ipynb_checkpoints/
 
-# VS Code
+# VSCode
 .vscode/

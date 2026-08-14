@@ -20,7 +20,7 @@ def plot_results(results, t, demand, generation):
     plt.ylabel("LOH (%)")
     plt.grid(True)
 
-    # Geração x Demanda
+    # Geração x demanda
 
     plt.subplot(6, 1, 3)
     n = len(results["soc"])

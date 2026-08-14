@@ -12,10 +12,10 @@ def plot_comparison(results_dict, t, demand, generation_real):
 
     plt.figure(figsize=(12, 16))
     
-    # Cores e estilos para distinguir
+    # Cores e estilos
     styles = {'ORÁCULO': ('black', '-'), 'API FORECAST': ('blue', '--'), 'CEGO': ('red', ':')}
 
-    # 1. SOC
+    # SOC
     plt.subplot(5, 1, 1)
     for name, res in results_dict.items():
         color, ls = styles.get(name, (None, '-'))
@@ -25,7 +25,7 @@ def plot_comparison(results_dict, t, demand, generation_real):
     plt.legend(loc='upper right')
     plt.grid(True, alpha=0.3)
 
-    # 2. LOH
+    # LOH
     plt.subplot(5, 1, 2)
     for name, res in results_dict.items():
         color, ls = styles.get(name, (None, '-'))
@@ -34,7 +34,7 @@ def plot_comparison(results_dict, t, demand, generation_real):
     plt.ylabel("LOH (%)")
     plt.grid(True, alpha=0.3)
 
-    # 3. Potência da Bateria (P_bat)
+    # Potência da bateria (P_bat)
     plt.subplot(5, 1, 3)
     for name, res in results_dict.items():
         color, ls = styles.get(name, (None, '-'))
@@ -42,7 +42,7 @@ def plot_comparison(results_dict, t, demand, generation_real):
     plt.ylabel("P_bat (W)")
     plt.grid(True, alpha=0.3)
 
-    # 4. Potência da Rede (P_grid)
+    # Potência da rede (P_grid)
     plt.subplot(5, 1, 4)
     for name, res in results_dict.items():
         color, ls = styles.get(name, (None, '-'))
@@ -50,7 +50,7 @@ def plot_comparison(results_dict, t, demand, generation_real):
     plt.ylabel("P_grid (W)")
     plt.grid(True, alpha=0.3)
 
-    # 5. Balanço Energético (Real)
+    # 5. Balanço energético
     plt.subplot(5, 1, 5)
     plt.plot(t_hours, generation_real[:n], label="Geração Real", color='green', alpha=0.6)
     plt.plot(t_hours, demand[:n], label="Demanda", color='orange', alpha=0.6)

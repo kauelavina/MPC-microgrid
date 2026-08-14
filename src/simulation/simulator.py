@@ -9,92 +9,65 @@ from src.config.settings import (
 )
 
 
-class MicrogridSimulator:
+class MicrogridSimulator1:
 
     def __init__(self):
 
         sim_config = SimulationConfig()
-
         battery_config = BatteryConfig()
-
         hydrogen_config = HydrogenConfig()
-
         self.dt = sim_config.ts
-
         self.horizon = sim_config.horizon
 
-        # =====================================
-        # BATERIA
-        # =====================================
+        # Battery
 
         self.soc_init = battery_config.soc_init
-
         self.soc_min = battery_config.soc_min
-
         self.soc_max = battery_config.soc_max
+        self.battery_capacity_kwh = (battery_config.capacity_kwh)
 
-        self.battery_capacity_kwh = (
-            battery_config.capacity_kwh
-        )
+        self.B_bat = (self.dt / (self.battery_capacity_kwh * 1000 * 3600))
 
-        self.B_bat = (
-            self.dt /
-            (
-                self.battery_capacity_kwh
-                * 1000
-                * 3600
-            )
-        )
-
-        # =====================================
-        # HIDROGÊNIO
-        # =====================================
+        # Hydrogen
 
         self.loh_init = hydrogen_config.h2_init
         self.loh_min = hydrogen_config.h2_min
         self.loh_max = hydrogen_config.h2_max
         self.h2_capacity_kwh = (hydrogen_config.capacity_kwh)
-
         self.B_h2 = (self.dt / (self.h2_capacity_kwh * 1000 * 3600))
 
-        # =====================================
-        # CONTROLADOR MPC
-        # =====================================
+        # MPC controller
 
         self.controller = MPCController(
             horizon=self.horizon,
             dt=self.dt,
-            battery_capacity_kwh=(
-                self.battery_capacity_kwh
-            ),
-            hydrogen_capacity_kwh=(
-                self.h2_capacity_kwh
-            )
+            battery_capacity_kwh=(self.battery_capacity_kwh),
+            hydrogen_capacity_kwh=(self.h2_capacity_kwh)
         )
 
     def run(self, p_net_real, p_net_forecast=None, mode="forecast"):
         """
-        Executa a simulação.
+        Run the simulation.
         Modes: 
-        - 'forecast': Usa o vetor p_net_forecast fornecido.
-        - 'blind': Ignora previsões e assume P_net constante no horizonte.
+        - 'forecast': Uses given p_net_forecast vector.
+        - 'blind': ignores forecasts and assumes P_net as constant in the horizon.
         """
         n_steps = len(p_net_real)
         soc, loh = self.soc_init, self.loh_init
         
-        # Históricos
+        # Historic
         results = {k: [] for k in ["soc", "loh", "p_bat", "p_fc", "p_el", "p_grid"]}
 
         for k in range(n_steps - self.horizon):
-            # LÓGICA DE PREVISÃO
+            # Forecast logic
             if mode == "blind":
-                # Persistência: P_net(k) repetido N vezes
+                # Persistence: P_net(k) repeated N times
                 p_net_horizon = np.full(self.horizon, p_net_real[k])
             else:
-                # Usa a previsão (API ou Oráculo)
+                # Uses forecasting (API or Oracle)
                 p_net_horizon = p_net_forecast[k : k + self.horizon]
 
-            # Solução do MPC
+            # MPC solving
             control = self.controller.solve(
                 soc_init=soc,
                 loh_init=loh,
@@ -103,15 +76,15 @@ class MicrogridSimulator:
 
             p_bat, p_el, p_fc = control["p_bat"], control["p_el"], control["p_fc"]
 
-            # Balanço de Potência Real
+            # Real power balance
             p_grid = p_net_real[k] - p_bat - p_fc + p_el
 
-            # Atualização de Estados (Dinâmica Discreta)
+            # States update 
             soc = np.clip(soc + self.B_bat * p_bat, self.soc_min, self.soc_max)
             loh = np.clip(loh + self.B_h2 * (0.7 * p_el - (1 / 0.55) * p_fc), 
                           self.loh_min, self.loh_max)
 
-            # Armazenamento
+            # Storage
             results["soc"].append(soc)
             results["loh"].append(loh)
             results["p_bat"].append(p_bat)

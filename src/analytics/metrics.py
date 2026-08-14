@@ -9,7 +9,7 @@ class MicrogridMetrics:
 
     def calculate(self, results):
         """
-        Recebe o dicionário 'results' do simulador e calcula KPIs.
+        Recebe o dicionário 'results' do simulador e calcula as métricas.
         """
         # Extração dos dados
         p_bat = results["p_bat"]
@@ -19,29 +19,28 @@ class MicrogridMetrics:
         soc = results["soc"]
         loh = results["loh"]
 
-        # 1. ENERGIA COMPRADA (kWh)
-        # P_grid < 0 significa que a rede está fornecendo energia para a microrrede
-        p_bought = np.maximum(-p_grid, 0)
-        energy_bought_kwh = np.sum(p_bought) * (self.dt / 3600) / 1000
-
-        # 2. ESTRESSE (RMS das variações bruscas / Esforço de controle)
-        # Calculamos a diferença entre passos consecutivos (diff)
-        stress_bat = np.sqrt(np.mean(np.diff(p_bat)**2))
-        stress_grid = np.sqrt(np.mean(np.diff(p_grid)**2))
-        stress_total = stress_bat + stress_grid
-
-        # 3. SEGUIMENTO DE REFERÊNCIA (RMSE - Root Mean Square Error)
-        error_soc = np.sqrt(np.mean((soc - self.soc_ref)**2))
-        error_loh = np.sqrt(np.mean((loh - self.loh_ref)**2))
-
-        # 4. CUSTO TOTAL (Baseado na sua função custo do MPC)
-        # Recriando a lógica ponderada para fins de análise
+        # Custo total (da função custo)
         w_grid, w_soc, w_loh = 1.0, 50.0, 20.0
         cost_total = (
             w_grid * np.mean((p_grid/1000)**2) +
             w_soc * np.mean((soc - self.soc_ref)**2) +
             w_loh * np.mean((loh - self.loh_ref)**2)
         )
+
+        # Energia comprada (kWh)
+        # P_grid < 0 -> rede está fornecendo energia para a microrrede
+        p_bought = np.maximum(-p_grid, 0)
+        energy_bought_kwh = np.sum(p_bought) * (self.dt / 3600) / 1000
+
+        # Estresse (RMS das variações bruscas / esforço de controle)
+        # Diferença entre passos consecutivos 
+        stress_bat = np.sqrt(np.mean(np.diff(p_bat)**2))
+        stress_grid = np.sqrt(np.mean(np.diff(p_grid)**2))
+        stress_total = stress_bat + stress_grid
+
+        # RMSE do seguimento de referência
+        error_soc = np.sqrt(np.mean((soc - self.soc_ref)**2))
+        error_loh = np.sqrt(np.mean((loh - self.loh_ref)**2))
 
         return {
             "energy_bought_kwh": energy_bought_kwh,
@@ -56,7 +55,7 @@ class MicrogridMetrics:
         }
 
     def report(self, metrics):
-        """Imprime um relatório formatado similar ao seu fprintf do MATLAB."""
+        """Imprime as métricas."""
         print("-" * 40)
         print(f"{'MÉTRICA':<25} | {'VALOR':<10}")
         print("-" * 40)

@@ -1,10 +1,11 @@
 import numpy as np
 import matplotlib.pyplot as plt
 from src.config.settings import SimulationConfig
-from src.simulation.simulator import MicrogridSimulator
+from src.simulation.simulator import MicrogridSimulator1
 from src.analytics.metrics import MicrogridMetrics
 from src.api.wind_api import get_small_wind_forecast
-from src.api.weather_api import get_real_vs_forecast
+# from src.api.weather_api import get_real_vs_forecast
+from src.api.new.get_matlab_prediction import get_real_vs_forecast
 from src.models.wind import WindGenerator
 from src.analytics.comparison_plot import plot_comparison
 from src.data.simulation_data import (
@@ -35,7 +36,7 @@ p_net_real = generation_real - demand
 p_net_forecast_api = (s_forecast + w_power) - demand
 
 # 3. EXECUÇÃO DOS CENÁRIOS
-sim = MicrogridSimulator()
+sim = MicrogridSimulator1()
 
 print("Rodando cenário: API Forecast...")
 res_api = sim.run(p_net_real=p_net_real, p_net_forecast=p_net_forecast_api, mode="forecast")
